@@ -64,3 +64,52 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 7
+
+  # Puts the APK on the Releases page, so it can be downloaded as a plain .apk file: no ZIP to
+  # unpack and no GitHub login (the repository is public). Only for main; a manual run on another
+  # branch still builds and tests, but does not publish.
+  # There is one release, with the tag "latest". Every build replaces it, so the page always has the
+  # newest APK and does not fill up with old ones.
+  release:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    # Only this job may write to the repository. The build job above stays read-only.
+    permissions:
+      contents: write
+    # Two builds must not delete and create the release at the same time
+    concurrency:
+      group: release-latest
+      cancel-in-progress: false
+
+    steps:
+      - name: Download the APK of this build
+        uses: actions/download-artifact@v4
+        with:
+          name: Elnor-debug-APK
+          path: apk
+
+      - name: Publish the APK as the "latest" release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          apk=$(ls apk/*.apk | head -n 1)
+          sha=$(sha256sum "$apk" | cut -d' ' -f1)
+          size=$(du -h "$apk" | cut -f1)
+          cat > notes.md <<EOF
+          Debug build of Elnor from commit ${GITHUB_SHA::7} (${size}).
+
+          Download \`$(basename "$apk")\` below, open it on the phone and install it (the phone asks once to allow installing from this source). Needs Android 8.0 or newer.
+
+          SHA-256: \`${sha}\`
+          Compare it with the downloaded file if the install says the file is damaged.
+          EOF
+          # Replace the old release (and its tag), so the tag always points at this build
+          gh release delete latest --cleanup-tag --yes || true
+          gh release create latest "$apk" \
+            --target "$GITHUB_SHA" \
+            --prerelease \
+            --title "Elnor latest build" \
+            --notes-file notes.md
