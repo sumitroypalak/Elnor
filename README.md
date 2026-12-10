@@ -1,4 +1,4 @@
-# Elnor 📝
+# Elnor 
 
 A simple Android note-taking app.
 
