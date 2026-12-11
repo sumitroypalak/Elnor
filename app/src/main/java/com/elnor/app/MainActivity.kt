@@ -53,6 +53,26 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // The last run ended with a crash: show its reason first (see CrashLog). Nothing else of
+        // the app is started here, so the same crash cannot happen again before it is read.
+        // "Open Elnor" removes the report and starts this activity again, normally.
+        val crashReport = CrashLog.read(CrashLog.file(this))
+        if (crashReport != null) {
+            setContent {
+                CrashReportScreen(
+                    report = crashReport,
+                    onCopy = { copyCrashReport(this, crashReport) },
+                    onShare = { shareCrashReport(this, crashReport) },
+                    onContinue = {
+                        CrashLog.clear(CrashLog.file(this))
+                        recreate()
+                    }
+                )
+            }
+            return
+        }
+
         enableEdgeToEdge()
 
         // Read the saved theme before anything is drawn, and paint the window (colour and

@@ -23,6 +23,20 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        // One fixed debug key, kept in the repository (app/debug.keystore). Without it every CI
+        // build creates a new random key, and Android refuses to install a new APK over the app
+        // that is already on the phone ("App not installed ... conflicts with an existing
+        // package"). This key is public on purpose: it is only for debug builds, never for a
+        // release on Google Play.
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false

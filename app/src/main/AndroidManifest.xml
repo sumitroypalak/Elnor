@@ -21,6 +21,7 @@
         before. On older Android versions this line has no effect.
     -->
     <application
+        android:name=".ElnorApplication"
         android:enableOnBackInvokedCallback="true"
         android:allowBackup="false"
         android:fullBackupContent="false"
